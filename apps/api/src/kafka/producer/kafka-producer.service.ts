@@ -1,0 +1,28 @@
+import { Injectable, OnModuleInit, OnModuleDestroy } from '@nestjs/common';
+import { Kafka, Producer } from 'kafkajs';
+
+@Injectable()
+export class KafkaProducerService implements OnModuleInit, OnModuleDestroy {
+  private kafka = new Kafka({
+    clientId: 'nocode-api',
+    brokers: ['localhost:9092'],
+  });
+  private producer: Producer = this.kafka.producer();
+
+  async onModuleInit() {
+    await this.producer.connect();
+  }
+
+  async onModuleDestroy() {
+    await this.producer.disconnect();
+  }
+
+  async sendPayloadTask(path: string, payload: any) {
+    await this.producer.send({
+      topic: 'payload-tasks',
+      messages: [
+        { value: JSON.stringify({ path, payload }) },
+      ],
+    });
+  }
+}
